@@ -6,6 +6,7 @@ import { join } from 'node:path';
 
 import {
   discoverPowerShellHosts,
+  isFile,
   PROFILE_QUERY_COMMAND,
   type DiscoverPowerShellHostsOptions,
 } from '../src/powershell-host.ts';
@@ -120,6 +121,26 @@ test('treats empty $PROFILE output as a failure', (t) => {
 
   assert.deepEqual(result.hosts, []);
   assert.match(result.failures[0].message, /\$PROFILE/i);
+});
+
+// MSIX app execution aliases (the Store install of PowerShell 7 keeps pwsh.exe
+// in %LOCALAPPDATA%\Microsoft\WindowsApps) are zero-byte reparse points that
+// refuse a stat with EACCES, so a stat-only existence check misses such a host
+// and setup silently wires up Windows PowerShell alone.
+const denied = (code: string) => (): boolean => {
+  throw Object.assign(new Error(`${code}: permission denied`), { code });
+};
+
+test('accepts a host whose path cannot be stat’ed but is listed in its directory', (t) => {
+  const directory = makeDir(t);
+  const executable = writeFakeHost(directory, 'pwsh.exe', 'ignored');
+
+  assert.equal(isFile(executable, denied('EACCES')), true);
+  assert.equal(isFile(join(directory, 'missing.exe'), denied('EACCES')), false);
+});
+
+test('does not resurrect a host that does not exist', () => {
+  assert.equal(isFile(join(tmpdir(), 'pi-presets-absent', 'pwsh.exe'), denied('ENOENT')), false);
 });
 
 test('calls the injected query with the resolved executable', (t) => {

@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { statSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, statSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 
 export type PowerShellHostKind = 'pwsh' | 'windows-powershell';
 
@@ -36,9 +36,30 @@ interface HostCandidate {
   executable: string;
 }
 
-function isFile(path: string): boolean {
+type StatProbe = (path: string) => boolean;
+
+function statIsFile(path: string): boolean {
+  return statSync(path).isFile();
+}
+
+// An MSIX app execution alias (the Store install of PowerShell 7 keeps pwsh.exe
+// in %LOCALAPPDATA%\Microsoft\WindowsApps) is a zero-byte reparse point that
+// refuses a stat with EACCES, so `statSync(...).isFile()` reports every such host
+// as missing. A directory listing still shows them, so ask for one when the stat
+// is denied for a reason other than "no such file".
+function listedInDirectory(path: string): boolean {
+  const name = basename(path).toLowerCase();
+  return readdirSync(dirname(path)).some((entry) => entry.toLowerCase() === name);
+}
+
+export function isFile(path: string, stat: StatProbe = statIsFile): boolean {
   try {
-    return statSync(path).isFile();
+    return stat(path);
+  } catch (error: unknown) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+  }
+  try {
+    return listedInDirectory(path);
   } catch {
     return false;
   }
