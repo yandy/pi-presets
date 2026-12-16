@@ -1,8 +1,14 @@
 # pi-presets
 
-把本仓库中的 Pi package 目录注册为简短的 preset 名称，按需通过 `-e` 加载，不修改 Pi 的全局 package 配置。
+把本仓库中的 Pi preset 目录注册为简短名称，通过 `pi -ps` 一次加载一个或多个 preset。本工具只管理 shell function，不修改 Pi 的全局 package 配置。
 
-## Setup
+## 环境要求
+
+- 已安装 Pi 和 Node.js 22.19 或更新版本，并可运行 npm。
+- Linux/macOS：使用 fish 3.1+、bash 或 zsh；Windows：使用 PowerShell 7 或 Windows PowerShell 5.1。
+- 安装 `coding` preset 时需要 Git 和 GitHub HTTPS 访问，因为它包含 git 依赖。
+
+## 安装
 
 ```sh
 git clone https://github.com/yandy/pi-presets.git /path/to/somewhere
@@ -12,90 +18,65 @@ npm run setup
 exec "$SHELL"
 ```
 
-`npm install` 会在各个 preset 自己的目录中安装依赖。`setup` 默认根据 `$SHELL` 安装 shell function，目前支持交互式 fish、bash 和 zsh。也可以显式指定 shell：
+`npm install` 会依次安装各 preset 自己的依赖。`npm run setup` 根据 `$SHELL` 选择 shell，也可以显式指定：
 
 ```sh
 npm run setup -- --shell fish # 或 bash、zsh
 ```
 
-重复执行 `setup` 不会重复写入 shell 配置。
-
-支持的 shell 随平台不同：Linux/macOS 上是 fish、bash、zsh，Windows 上只有 `powershell`。
+重复执行 `setup` 不会重复写入配置。安装结束后，按终端提示重新加载 shell 即可。
 
 ### Windows（PowerShell）
 
-Windows 上不用指定 shell，`setup` 默认就装 PowerShell：
+在 PowerShell 中执行同样的克隆、进入目录、`npm install` 和 `npm run setup` 命令。
+
+`setup` 默认安装 PowerShell 集成，依次检测 `pwsh.exe` 和 `powershell.exe`，读取找到的每个宿主的 `$PROFILE` 并写入配置。也可以显式指定：
 
 ```powershell
-git clone https://github.com/yandy/pi-presets.git C:\path\to\somewhere
-cd C:\path\to\somewhere
-npm install
-npm run setup
+npm run setup -- --shell powershell
 ```
 
-`setup` 先找出本机装了哪些 PowerShell 宿主（先 `pwsh.exe`，再 `powershell.exe`），逐个问出各自的 `$PROFILE`，再把同一个受管块写进所有这些 profile：PowerShell 7 与 Windows PowerShell 5.1 因此各有一份 `pi` function。装完重启 PowerShell，或在其中执行：
+`--shell powershell` 只在 Windows 上有效；在其他平台使用会以用法错误退出（退出码 2）。找不到受支持宿主，或无法读取已发现宿主的 `$PROFILE` 时，安装会在写入前中止，不会只配置一部分。安装完成后重启 PowerShell，或执行：
 
 ```powershell
 . $PROFILE
 ```
 
-`--shell powershell` 可以显式指定（等于 Windows 上的默认值），但只在 Windows 上有效，其他平台报错并以退出码 2 结束：
+## 使用
 
-```console
-$ npm run setup -- --shell powershell
-pi-presets setup: Unsupported shell: powershell. PowerShell is not supported on this platform. Choose fish, bash, or zsh.
-```
-
-一个宿主都没找到时 `setup` 报错退出（退出码 1）并列出找过的位置；找到了却问不出 `$PROFILE` 时整次安装中止，一个文件都不写。profile 的编码限制见「已知限制（Windows）」。
-
-### 只在当前 shell 生效（不落盘）
+在任意工作目录中传入一个或多个 preset：
 
 ```sh
-# bash / zsh
-eval "$(npm run --silent setup -- --dry-run)"
+pi -ps coding
+pi -ps coding,office
+pi -ps coding,office,design
 
-# fish（需 fish 3.1+）
-eval (npm run --silent setup -- --dry-run | string collect)
+# 非交互模式，其余 Pi 参数照常传递
+pi -ps coding -p "List all .ts files in src/"
 ```
 
-```powershell
-# PowerShell：先摆好编码，再吃下 stdout
-[Console]::OutputEncoding = [Text.Encoding]::UTF8; $OutputEncoding = [Text.Encoding]::UTF8
-Invoke-Expression (& npm.cmd run --silent setup -- --dry-run --shell powershell | Out-String)
-```
-
-执行后当前 shell 有 `pi`，关掉即消失，磁盘上不留东西。命令里的 `--silent` 和 fish 的 `| string collect` 都不能省。PowerShell 的 stdout 只有函数定义本身（`--dry-run` 的提示都走 stderr），所以 `Out-String` 不能省；第一行的编码设置也不能省，否则 Node 写出的 UTF-8 字节会按当前代码页解码，仓库路径含非 ASCII 字符时函数里的路径会乱码。
-
-### 卸载
+每个 preset 都会展开为一次 `-e` 加载。例如：
 
 ```sh
-npm run teardown                    # 清理全部注册
-npm run teardown -- --shell bash    # 只清理 bash
-npm run teardown -- --dry-run       # 只打印将删除的内容
+pi -ps coding,office
 ```
 
-只动 `setup` 写下的标记块和函数文件。重复执行是空操作；标记块被手工改坏时整体中止，不改任何文件。
-
-Windows 上 `npm run teardown` 会剥离 PowerShell 7 与 5.1 两个 profile 里的受管块：宿主报告的路径，加上 `%USERPROFILE%\Documents\…` 和 `%OneDrive%\Documents\…` 下的默认位置（只动真含标记块的文件）。某个宿主查不出自己的 `$PROFILE` 时不阻断卸载，`teardown` 会在 stderr 说明并退回默认路径扫描，仍退出 0。`--shell powershell` 同样只在 Windows 上有效。
-
-### 移动仓库目录
-
-函数里记的是仓库的绝对路径，搬目录后重跑一次：
+等价于：
 
 ```sh
-cd /new/path/to/pi-presets
-npm run setup
-exec "$SHELL"
+pi -e /path/to/somewhere/coding -e /path/to/somewhere/office
 ```
 
-`rc` 不用改。
+也支持 `--preset coding`、`--preset=coding,office` 和重复使用 `--preset`。除 preset 参数外，其他参数、stdin/stdout、当前工作目录和 Pi 退出码均保持不变；未知 preset 会在启动 Pi 前报错并列出可用名称。
 
-### 提示：给常用的 preset 配简写
+当前 `coding` 提供编程相关的 skills 和扩展；`office`、`design` 是占位 preset。独立脚本或未加载 shell function 的环境仍可直接使用完整的 `pi -e /path/to/preset` 形式。
 
-`setup` 结束时会给出一段示例，可以直接粘贴到 shell 里，也可以写进自己的配置文件长期生效：
+### 可选：设置常用简写
+
+`setup` 结束时会给出当前 shell 的示例。也可以手动添加：
 
 ```fish
-# fish：abbr（输入时展开，可用 `abbr -e picode` 删除）
+# fish：abbr（输入时展开，可用 abbr -e picode 删除）
 abbr --add picode 'pi -ps coding'
 abbr --add piwork 'pi -ps office,design'
 ```
@@ -107,61 +88,75 @@ alias piwork='pi -ps office,design'
 ```
 
 ```powershell
-# PowerShell：函数（Set-Alias 不能带参数，所以用 function）
+# PowerShell：function
 function picode { pi -ps coding @args }
 function piwork { pi -ps office,design @args }
 ```
 
-简写只是省去输入，等价于完整写法，不影响参数透传：`picode -p "list ts files"` 等于 `pi -ps coding -p "list ts files"`。
+### 只在当前 shell 生效
 
-## 使用方法
-
-```sh
-cd /path/to/your/workspace
-
-# 传递参数 -ps/--preset <preset1>[,<preset2>] 加载1个或多个 preset
-# 其他参数透传 pi
-
-# 示例
-# 加载 coding preset, 进入交互 TUI
-pi -ps coding
-# 加载 coding和office 2个preset, 进入交互 TUI
-pi -ps coding,office # 加载 coding, office preset
-# 加载 coding preset, 非交互模式执行一个prompt
-pi -ps coding -p "List all .ts files in src/"
-```
-
-每个 preset 都会展开为对应 package 的一次 `-e` 加载。例如，上面的命令等价于：
+不想修改 shell 配置时，可以只在当前会话加载 function。关闭 shell 后即失效，不会写入磁盘。
 
 ```sh
-pi -e /path/to/somewhere/coding
-pi -e /path/to/somewhere/coding -e /path/to/somewhere/office
+# bash / zsh
+eval "$(npm run --silent setup -- --dry-run)"
 ```
 
-也支持 `--preset coding`、`--preset=coding,office` 和重复使用 preset 参数。除 preset 参数外，其他参数、stdin/stdout、当前工作目录和 Pi 退出码均保持原样。
+```fish
+# fish
+eval (npm run --silent setup -- --dry-run | string collect)
+```
 
-未知的 preset 会在启动 Pi 前报错并列出可用名称。shell function 只在加载了对应配置的交互式 shell 中生效；独立脚本、未加载配置的子 shell 或其他程序直接启动 `pi` 时，请继续使用完整的 `pi -e /path/to/preset` 形式。
+```powershell
+# PowerShell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$OutputEncoding = [Text.Encoding]::UTF8
+Invoke-Expression (& npm.cmd run --silent setup -- --dry-run --shell powershell | Out-String)
+```
 
-## 已知限制（Windows）
+`--silent` 不能省略；fish 还需要 `string collect`，PowerShell 则需要两行编码设置和 `Out-String`。`--dry-run` 的提示走 stderr，标准输出只有 function 定义。
 
-- **`%VAR%` 和 `!` 会被 cmd 改写。** npm 装出来的 `pi` 是 `pi.cmd`，Node 只能经 `cmd.exe` 启动它，cmd 会展开参数里的 `%VAR%`，在启用延迟展开的场合还会吃掉 `!`。这两个字符没有既安全又不破坏内容的转义写法，只能原样传下去。
-- **参数含 `"` 时 `pi.cmd` 直接拒绝。** 还是因为 `pi` 是 `pi.cmd`：cmd.exe 不把 MSVCRT 的 `\"` 当转义，而是关掉我们加的那对引号，后面的 `&`、`|` 就成了真正的命令分隔符——这是命令注入的口子。没有 Windows 就没法验证一套安全的 cmd 引用写法，所以宁可报错退出（退出码 1），也不拼一条可能跑起别的命令的命令行。`pi.exe` 直启不受影响。
-- **卸载可能留下 3 字节 BOM。** 既有 profile 本来没有 BOM、而生成的函数含非 ASCII 字符（例如仓库路径带中文）时，`setup` 会先补一个 UTF-8 BOM，否则 5.1 按 ANSI 解码、函数里的路径会失效；`teardown` 只剥受管块，那个 BOM 会留在文件里。
-- **5.1 与 7 的传参规则不同。** Windows PowerShell 5.1 用 `Legacy` 规则，PowerShell 7.3+ 在 Windows 上默认 `Standard`（`$PSNativeCommandArgumentPassing`），含内嵌引号或以 `\` 结尾的参数在 5.1 上会走样。包装函数不设这个变量：它在 5.1 上不存在，设了也没用。
-- **UTF-16 的 profile 会被拒绝。** profile 若被另存为 UTF-16（5.1 的 `>` 和 `Out-File` 默认就是），`setup` 与 `teardown` 都不处理，报 `this profile is a UTF-16 encoded file; save it as UTF-8 before running setup or teardown.` 并以退出码 1 结束，一个文件都不改，请先另存为 UTF-8。新建的 profile 写 UTF-8 BOM，已有 BOM 原样保留；本来没有 BOM、实际是 ANSI 编码的 profile 按 UTF-8 处理，其中的非 ASCII 内容会被写坏。
-- **`Set-Alias pi` 会遮蔽包装函数。** 别名优先级高于函数，自己设过 `Set-Alias pi …` 的话 `pi -ps coding` 不会走到包装函数，preset 也就不会展开；先 `Remove-Item Alias:pi`。
-- **自定义位置的 profile 扫不到。** 安装只写宿主自己报告的 `$PROFILE`（`Microsoft.PowerShell_profile.ps1`），不写 `profile.ps1`（AllHosts）；卸载多扫 `%USERPROFILE%\Documents\…` 与 `%OneDrive%\Documents\…` 下的默认位置，宿主不报告、你另设在别处的 profile 不在其中。
-- **真实冒烟需要一台 Windows。** 本机（Linux）跑不了：要在 PowerShell 7 与 Windows PowerShell 5.1 里各跑一遍 `pi -ps coding`、`pi -ps coding -p "list ts files"`，再跑 `npm run teardown` 确认 profile 逐字节还原。
+## 移动仓库目录
 
-## 开发
-
-实现和测试使用 TypeScript。Node 22.19 或更新版本直接运行可擦除的 `.ts` 语法，无需构建步骤；相对导入需要显式使用 `.ts` 后缀。
+shell function 记录的是仓库的绝对路径。移动仓库后，在新位置重新执行一次 `setup`：
 
 ```sh
-npm run typecheck
-npm test
+cd /new/path/to/pi-presets
+npm run setup
+exec "$SHELL"
 ```
 
-Windows 专属路径在 Linux 上没法真的跑，测试用 `PI_PRESETS_PLATFORM=win32` 覆盖平台判断。
+## 卸载
 
-行为契约与设计取舍见 `docs/superpowers/specs/`。
+```sh
+npm run teardown                    # 清理全部注册
+npm run teardown -- --shell bash    # 只清理 bash
+npm run teardown -- --dry-run       # 只打印将删除的内容
+```
+
+卸载只移除 `setup` 写入的标记块和不再使用的共享 function 文件，不改动标记块之外的配置。重复执行是幂等操作；如果受管标记块被手工改坏，命令会中止，而不是继续修改 profile。
+
+Windows 上会剥离 PowerShell 7 和 Windows PowerShell 5.1 profile 中的受管块。除宿主报告的 `$PROFILE` 外，卸载还会扫描 `%USERPROFILE%\Documents\…` 和 `%OneDrive%\Documents\…` 下的默认位置；某个宿主无法报告路径时不会阻断其他清理。`--shell powershell` 同样只在 Windows 上有效。
+
+## 已知限制
+
+### Windows 参数传递
+
+- **`%VAR%` 和 `!` 可能被 cmd 改写。** npm 安装的 `pi` 是 `pi.cmd`，Node 需要经 `cmd.exe` 启动；cmd 会展开 `%VAR%`，启用延迟展开时还会吞掉 `!`。这两个字符没有通用且可靠的转义方式。
+- **包含双引号的参数会被拒绝。** Windows 的 cmd 解析和参数拼接无法安全保留这类参数；直接拒绝是为了避免命令注入。直接启动 `pi.exe` 不受此限制。
+
+### PowerShell profile 与参数
+
+- **UTF-16 profile 不受支持。** 卸载和安装遇到 UTF-16 编码的 `$PROFILE` 会报错，并且不修改文件；请先另存为 UTF-8。
+- **非 UTF-8 的无 BOM profile 可能被写坏。** 新建 profile 使用 UTF-8 BOM，已有 BOM 会保留；没有 BOM 的文件按 UTF-8 处理。如果文件实际是含非 ASCII 内容的 ANSI 编码，请先转换为 UTF-8。
+- **可能留下 3 字节 BOM。** 仓库路径含非 ASCII 字符且原 profile 没有 BOM 时，`setup` 会写入 UTF-8 BOM，避免 Windows PowerShell 5.1 按 ANSI 解码。之后执行 `teardown` 只会移除受管块，不会移除这个 BOM。
+- **Windows PowerShell 5.1 与 PowerShell 7 的参数规则不同。** 5.1 使用 `Legacy` 规则，PowerShell 7.3+ 默认使用 `Standard`；含内嵌引号或以 `\` 结尾的参数可能表现不同。包装 function 不会修改这项宿主设置。
+- **`Set-Alias pi` 会遮蔽包装 function。** 如果 `pi -ps` 没有展开，先执行 `Remove-Item Alias:pi` 检查是否存在同名别名。
+- **自定义 profile 位置可能扫描不到。** 安装只写宿主报告的 `$PROFILE`，不会额外写 `profile.ps1`（AllHosts）；卸载还会扫描上述默认位置，无法发现用户自行配置到其他位置的 profile。
+
+### 其他
+
+- `setup` 只支持上面列出的 shell；使用其他 shell 时，仍可通过完整的 `pi -e` 路径加载 preset。
+- 各 preset 的具体内容见 [`coding/README.md`](coding/README.md)，依赖和清单变更见 [`coding/CHANGELOG.md`](coding/CHANGELOG.md)。
+
+维护、测试和依赖升级说明见 [`docs/development.md`](docs/development.md)。
