@@ -4,9 +4,6 @@
   "private": true,
   "description": "Pi 组合包：编程相关",
   "files": [
-    "package.json",
-    "package-lock.json",
-    "CHANGELOG.md",
     "README.md",
     ".agents/",
     "skills/",
@@ -37,7 +34,6 @@
       "./themes",
       "node_modules/*/themes",
       "node_modules/@*/*/themes"
-    ],
-    "changelogPath": "./CHANGELOG.md"
+    ]
   }
 }

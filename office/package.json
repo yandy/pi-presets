@@ -2,9 +2,31 @@
   "name": "@yandy/pi-preset-office",
   "version": "0.1.0",
   "private": true,
-  "description": "Empty office preset placeholder",
-  "keywords": [
-    "pi-package"
+  "description": "Pi 组合包：办公相关",
+  "files": [
+    "README.md",
+    ".agents/",
+    "skills/",
+    "prompts/"
   ],
-  "license": "MIT"
+  "dependencies": {
+  },
+  "pi": {
+    "extensions": [
+      "node_modules/*/extensions",
+      "node_modules/@*/*/extensions",
+      "node_modules/superpowers/.pi/extensions"
+    ],
+    "skills": [
+      "./skills",
+      "./.agents/skills",
+      "node_modules/*/skills",
+      "node_modules/@*/*/skills"
+    ],
+    "prompts": [
+      "./prompts",
+      "node_modules/*/prompts",
+      "node_modules/@*/*/prompts"
+    ]
+  }
 }
