@@ -9,3 +9,5 @@
 ```sh
 # pnpx skills add anthropics/skills --skill docx pptx xlsx -a universal -y
 ```
+
+- [Humanizer](https://skillhub.cn/skills/clawhub_biostartechnology/humanizer)
