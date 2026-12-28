@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "deep-research": {
+      "commit": "f2f2c0fa4e7617ca84c86b63f4bb40f77a746933",
+      "computedHash": "2a7d4d092bb58c3add869b87a91f2b1fa82d497214677382d686189efa383bfc",
+      "skillPath": "SKILL.md",
+      "source": "199-biotechnologies/claude-deep-research-skill",
+      "sourceType": "github"
+    },
+    "docx": {
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "computedHash": "20881307726dc87b9a1b0b2f9770ae869c2753081faedb5f89249d89a94e30a2",
+      "skillPath": "skills/docx/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "market-research-reports": {
+      "commit": "e4e38c16181e688f379e7fbe287a9fae882b447d",
+      "computedHash": "adcd8093d396e257ca85303781b5ad0785d8c1a809248ed3064a80b4a86e7f95",
+      "skillPath": "skills/market-research-reports/SKILL.md",
+      "source": "K-Dense-AI/scientific-agent-skills",
+      "sourceType": "github"
+    },
+    "pptx": {
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "computedHash": "e3c37c284de3a271a7e135d0cea5ead7cfaf002b83719d72e958963ccc5dd52f",
+      "skillPath": "skills/pptx/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "xlsx": {
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "computedHash": "5100b54957a73ce2cb55933b224a483793f5f71555a181f287f43f94a9c1e149",
+      "skillPath": "skills/xlsx/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
