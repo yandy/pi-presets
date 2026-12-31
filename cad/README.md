@@ -11,3 +11,9 @@ uv tool install --managed-python --python 3.14 cad
 cad plugin update auto off
 cad telemetry off
 ```
+
+- [kicad-happy](https://github.com/aklofas/kicad-happy)
+
+```sh
+# pnpx skills add aklofas/kicad-happy -a universal -y
+```

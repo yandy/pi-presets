@@ -7,11 +7,11 @@
 - [deep research](https://github.com/199-biotechnologies/claude-deep-research-skill)
 
 ```sh
-# pnpx skills add https://github.com/199-biotechnologies/claude-deep-research-skill --skill deep-research -a universal -y
+# pnpx skills add 199-biotechnologies/claude-deep-research-skill --skill deep-research -a universal -y
 ```
 
 - [market research reports](https://github.com/K-Dense-AI/scientific-agent-skills)
 
 ```sh
-# pnpx skills add https://github.com/k-dense-ai/scientific-agent-skills --skill market-research-reports -a universal -y
+# pnpx skills add k-dense-ai/scientific-agent-skills --skill market-research-reports -a universal -y
 ```

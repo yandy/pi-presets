@@ -8,6 +8,6 @@
 
 ```sh
 npx ctx7 login
-# npx skills add upstash/context7 --skill find-docs -a universal -y
+# pnpx skills add upstash/context7 --skill find-docs -a universal -y
 ```
 - [superpowers](https://github.com/obra/superpowers)
