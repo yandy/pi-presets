@@ -63,6 +63,13 @@
       "source": "aklofas/kicad-happy",
       "sourceType": "github"
     },
+    "pcb-current-check": {
+      "commit": "12bd2987d01d7bef9e8dcd7c3278f41fb1554d87",
+      "computedHash": "59b7f2398c68a893d5888242e475e601f73c2d35fbcddda896d5a8c6856f3dbe",
+      "skillPath": "skills/pcb-current-check/SKILL.md",
+      "source": "hminhphi/kicad-power",
+      "sourceType": "github"
+    },
     "pcbway": {
       "commit": "84dd153ff6bb4f9489d8d2d1876bdc94b338bda1",
       "computedHash": "3e2a26b13d4298c5264de52052c976bf9db73c8de4153ef6bc9fbdb04ddb4088",

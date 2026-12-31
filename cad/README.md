@@ -17,3 +17,9 @@ cad telemetry off
 ```sh
 # pnpx skills add aklofas/kicad-happy -a universal -y
 ```
+
+- [kicad-power](https://github.com/hminhphi/kicad-power)
+
+```sh
+# pnpx skills add hminhphi/kicad-power -a universal -y
+```
