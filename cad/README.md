@@ -8,4 +8,6 @@
 
 ```sh
 uv tool install --managed-python --python 3.14 cad
+cad plugin update auto off
+cad telemetry off
 ```
